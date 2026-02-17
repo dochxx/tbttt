@@ -1,0 +1,597 @@
+<!doctype html><html><head><meta charset="utf-8"/><title>Bundled App</title><meta name="viewport" content="width=device-width,initial-scale=1"/><style>
+
+</style></head><body>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduLingo - English Story Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            800: '#102a43',
+                            900: '#0a1929',
+                            950: '#06101d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s ease, color 0.3s ease; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .dark .glass-panel {
+            background: rgba(16, 42, 67, 0.95);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+        }
+        .story-select {
+            appearance: none;
+            background-color: #f1f5f9;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-weight: 600;
+            color: #0f172a;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: 0 4px;
+            font-size: 0.95rem;
+        }
+        .dark .story-select { background-color: #1e293b; border-color: #475569; color: #f8fafc; }
+        .story-select.correct { background-color: #dcfce7; border-color: #22c55e; color: #15803d; }
+        .story-select.wrong { background-color: #fee2e2; border-color: #ef4444; color: #b91c1c; animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .badge-locked { filter: grayscale(100%) opacity(0.5); transition: filter 0.5s ease, opacity 0.5s ease; }
+        .badge-unlocked { filter: grayscale(0%) opacity(1); transform: scale(1.05); transition: all 0.5s ease; }
+        .playing-audio .fa-volume-high { animation: pulse-audio 1s infinite; }
+        @keyframes pulse-audio { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-200">
+
+    <!-- Navbar -->
+    <nav id="navbar" class="hidden bg-navy-900 text-white shadow-lg py-3 px-6 sticky top-0 z-50 transition-colors duration-300 dark:bg-black dark:border-b dark:border-gray-800">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+                <div class="bg-blue-500 p-2 rounded-lg"><i class="fa-solid fa-graduation-cap text-white text-xl"></i></div>
+                <span class="text-xl font-bold tracking-tight">EduLingo</span>
+                <div class="hidden md:flex ml-8 gap-6 text-sm font-medium text-gray-300">
+                    <button onclick="navigateTo('dashboard')" class="hover:text-white transition focus:text-white">Ana Sayfa</button>
+                    <button onclick="navigateTo('lessons')" class="hover:text-white transition focus:text-white">Derslerim</button>
+                    <button onclick="navigateTo('stats')" class="hover:text-white transition focus:text-white">İstatistikler</button>
+                    <button onclick="navigateTo('community')" class="hover:text-white transition focus:text-white">Topluluk</button>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex items-center gap-2 bg-navy-800 dark:bg-gray-800 px-3 py-1.5 rounded-full border border-navy-800 dark:border-gray-700">
+                    <i class="fa-solid fa-fire text-orange-500"></i><span class="text-sm font-bold"><span id="nav-streak">0</span> Gün</span>
+                </div>
+                <div class="flex items-center gap-3 pl-4 border-l border-navy-800 dark:border-gray-700">
+                    <div class="text-right hidden sm:block cursor-pointer" onclick="navigateTo('profile')">
+                        <div id="user-display" class="font-semibold text-sm">Öğrenci</div><div id="user-league-display" class="text-xs text-gray-400">Bronz Lig</div>
+                    </div>
+                    <div onclick="navigateTo('profile')" class="h-9 w-9 bg-blue-500 rounded-full flex items-center justify-center font-bold border-2 border-navy-800 cursor-pointer hover:bg-blue-600 transition"><i class="fa-solid fa-user"></i></div>
+                    <button onclick="logout()" class="text-gray-400 hover:text-white transition ml-2" title="Çıkış Yap"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- VIEW: AUTH SCREEN -->
+    <div id="auth-view" class="flex-grow flex items-center justify-center p-4 bg-navy-900 relative overflow-hidden dark:bg-black">
+        <div class="glass-panel w-full max-w-md p-8 rounded-2xl shadow-2xl fade-in z-10 relative">
+            <div class="text-center mb-8">
+                <div class="inline-block p-4 rounded-xl bg-navy-50 text-navy-900 mb-4 shadow-sm"><i class="fa-solid fa-school text-3xl"></i></div>
+                <h1 class="text-3xl font-bold text-navy-900 dark:text-white">EduLingo'ya Hoş Geldin</h1>
+                <p class="text-gray-500 mt-2 text-sm dark:text-gray-400">Giriş yap ve öğrenmeye başla.</p>
+            </div>
+            <form id="login-form" class="space-y-5" onsubmit="handleLogin(event)">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Kullanıcı Adı</label>
+                    <input type="text" id="username" required class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:bg-gray-800 dark:border-gray-600 focus:border-navy-900 outline-none transition text-sm font-medium" placeholder="Adınız">
+                </div>
+                <button type="submit" class="w-full bg-navy-900 text-white py-3.5 rounded-xl font-bold hover:bg-navy-800 transition shadow-lg">Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div id="app-container" class="hidden flex-grow px-4 py-8">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Sidebar -->
+            <div class="hidden lg:block lg:col-span-1 space-y-6">
+                <div class="glass-panel p-6 rounded-2xl shadow-sm border border-gray-100 text-center">
+                    <div class="w-20 h-20 bg-gray-200 rounded-full mx-auto mb-3 overflow-hidden border-4 border-white shadow-md relative group">
+                        <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=Felix" id="sidebar-avatar" alt="Avatar" class="w-full h-full bg-blue-100">
+                    </div>
+                    <h3 id="sidebar-username" class="font-bold text-gray-800 dark:text-white text-lg">Kullanıcı</h3>
+                    <p class="text-xs text-gray-500 mb-4 dark:text-gray-400">Üyelik: Yeni Üye</p>
+                    <button onclick="navigateTo('profile')" class="w-full py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition mb-3">Profili Düzenle</button>
+                    <button onclick="navigateTo('create')" class="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-bold transition shadow-lg shadow-green-200 dark:shadow-none flex items-center justify-center gap-2"><i class="fa-solid fa-plus-circle"></i> Hikaye Ekle</button>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="lg:col-span-3">
+                <!-- DASHBOARD -->
+                <div id="view-dashboard" class="space-y-8 fade-in">
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="glass-panel p-4 rounded-xl shadow-sm flex items-center gap-3">
+                            <div class="p-3 bg-blue-50 dark:bg-blue-900 text-blue-600 dark:text-blue-300 rounded-lg"><i class="fa-solid fa-star"></i></div>
+                            <div><div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Toplam XP</div><div class="text-xl font-bold text-gray-800 dark:text-white" id="stat-xp">0</div></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl shadow-sm flex items-center gap-3">
+                            <div class="p-3 bg-green-50 dark:bg-green-900 text-green-600 dark:text-green-300 rounded-lg"><i class="fa-solid fa-check-double"></i></div>
+                            <div><div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tamamlanan</div><div class="text-xl font-bold text-gray-800 dark:text-white"><span id="stat-completed">0</span> Hikaye</div></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl shadow-sm flex items-center gap-3">
+                            <div class="p-3 bg-orange-50 dark:bg-orange-900 text-orange-600 dark:text-orange-300 rounded-lg"><i class="fa-solid fa-fire"></i></div>
+                            <div><div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Seri</div><div class="text-xl font-bold text-gray-800 dark:text-white"><span id="stat-streak">0</span> Gün</div></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl shadow-sm flex items-center gap-3">
+                            <div class="p-3 bg-purple-50 dark:bg-purple-900 text-purple-600 dark:text-purple-300 rounded-lg"><i class="fa-solid fa-medal"></i></div>
+                            <div><div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Lig</div><div class="text-xl font-bold text-gray-800 dark:text-white" id="stat-league">Bronz</div></div>
+                        </div>
+                    </div>
+
+                    <!-- CREATE STORY BANNER -->
+                    <div class="glass-panel p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg gap-4">
+                        <div>
+                            <h3 class="text-xl font-bold"><i class="fa-solid fa-pen-nib mr-2"></i>Kendi Hikayeni Yaz!</h3>
+                            <p class="text-green-100 text-sm mt-1">Kendi sorularını oluştur, kelime hazineni geliştir ve arkadaşlarınla paylaş.</p>
+                        </div>
+                        <button onclick="navigateTo('create')" class="w-full md:w-auto bg-white text-green-600 px-6 py-2 rounded-lg font-bold hover:bg-green-50 transition shadow-sm whitespace-nowrap">Oluştur</button>
+                    </div>
+
+                    <!-- Levels -->
+                    <div id="level-selection-area">
+                        <h2 class="text-2xl font-bold text-navy-900 dark:text-white mb-6">Seviyeni Seç ve Başla</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div onclick="selectLevel('A1')" class="group glass-panel p-6 rounded-2xl cursor-pointer hover:shadow-lg transition">
+                                <div class="w-12 h-12 bg-blue-500 text-white rounded-xl flex items-center justify-center font-bold text-lg mb-4">A1</div><h3 class="text-lg font-bold text-gray-800 dark:text-white">Başlangıç</h3>
+                            </div>
+                            <div onclick="selectLevel('A2')" class="group glass-panel p-6 rounded-2xl cursor-pointer hover:shadow-lg transition">
+                                <div class="w-12 h-12 bg-teal-500 text-white rounded-xl flex items-center justify-center font-bold text-lg mb-4">A2</div><h3 class="text-lg font-bold text-gray-800 dark:text-white">Orta Başlangıç</h3>
+                            </div>
+                            <div onclick="selectLevel('B1')" class="group glass-panel p-6 rounded-2xl cursor-pointer hover:shadow-lg transition">
+                                <div class="w-12 h-12 bg-purple-500 text-white rounded-xl flex items-center justify-center font-bold text-lg mb-4">B1</div><h3 class="text-lg font-bold text-gray-800 dark:text-white">Orta Seviye</h3>
+                            </div>
+                            <!-- NEW LEVELS ADDED -->
+                            <div onclick="selectLevel('B2')" class="group glass-panel p-6 rounded-2xl cursor-pointer hover:shadow-lg transition">
+                                <div class="w-12 h-12 bg-orange-500 text-white rounded-xl flex items-center justify-center font-bold text-lg mb-4">B2</div><h3 class="text-lg font-bold text-gray-800 dark:text-white">Orta İleri</h3>
+                            </div>
+                            <div onclick="selectLevel('C1')" class="group glass-panel p-6 rounded-2xl cursor-pointer hover:shadow-lg transition">
+                                <div class="w-12 h-12 bg-red-500 text-white rounded-xl flex items-center justify-center font-bold text-lg mb-4">C1</div><h3 class="text-lg font-bold text-gray-800 dark:text-white">İleri Seviye</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Story List -->
+                    <div id="story-list-container" class="hidden fade-in">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-navy-900 dark:text-white"><span id="selected-level-title">A1</span> Dersleri</h3>
+                            <button onclick="document.getElementById('story-list-container').classList.add('hidden')" class="text-sm text-red-500 font-medium">Kapat</button>
+                        </div>
+                        <div id="stories-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- VIEW: CREATE STORY -->
+                <div id="view-create" class="hidden space-y-6 fade-in pb-10">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-2xl font-bold text-navy-900 dark:text-white">Kendi Hikayeni Oluştur</h2>
+                        <div class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-bold shadow-sm"><i class="fa-solid fa-feather mr-1"></i> Yazar Modu</div>
+                    </div>
+                    <div class="glass-panel p-8 rounded-2xl border-t-4 border-green-500">
+                        <form onsubmit="saveCustomStory(event)" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Hikaye Başlığı</label><input type="text" id="create-title" required class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg px-4 py-3 focus:border-green-500 outline-none transition" placeholder="Örn: My Summer Holiday"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Seviye</label><select id="create-level" class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg px-4 py-3 focus:border-green-500 outline-none transition"><option value="A1">A1 - Başlangıç</option><option value="A2">A2 - Orta Başlangıç</option><option value="B1">B1 - Orta Seviye</option></select></div>
+                            </div>
+                            <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Kısa Açıklama</label><input type="text" id="create-desc" required class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg px-4 py-3 focus:border-green-500 outline-none transition" placeholder="Örn: Tatil anıları hakkında."></div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Hikaye Metni</label>
+                                <div class="flex flex-wrap gap-2 mb-2 p-2 bg-gray-50 dark:bg-gray-800 rounded-t-lg border border-gray-200 dark:border-gray-700 border-b-0">
+                                    <button type="button" onclick="insertTemplate('{cevap|yanlış}')" class="px-3 py-2 text-xs font-bold bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-green-50 dark:hover:bg-gray-600 transition flex items-center gap-2"><i class="fa-solid fa-plus text-green-500"></i> Basit Soru Ekle</button>
+                                    <button type="button" onclick="insertTemplate('{cevap|yanlış1|yanlış2}')" class="px-3 py-2 text-xs font-bold bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-blue-50 dark:hover:bg-gray-600 transition flex items-center gap-2"><i class="fa-solid fa-list-ul text-blue-500"></i> Çok Şıklı Soru Ekle</button>
+                                </div>
+                                <textarea id="create-text" required rows="10" oninput="updateStoryPreview()" class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-900 dark:text-white rounded-b-lg px-4 py-3 focus:border-green-500 outline-none transition font-mono text-sm leading-relaxed" placeholder="Örnek: Yesterday, I {went|go} to the park."></textarea>
+                                <div class="mt-2 flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 px-1">
+                                    <span id="preview-question-count" class="font-semibold"><i class="fa-solid fa-circle-question mr-1"></i> 0 Soru Algılandı</span>
+                                    <span id="preview-xp-calc" class="font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 px-2 py-1 rounded"><i class="fa-solid fa-star mr-1"></i> Tahmini Kazanç: 20 XP</span>
+                                </div>
+                            </div>
+                            <div id="create-preview-box" class="hidden bg-gray-50 dark:bg-gray-800/50 p-5 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 relative">
+                                <div class="absolute -top-3 left-4 bg-white dark:bg-gray-800 px-2 text-xs font-bold text-gray-400 uppercase tracking-wide border border-gray-200 dark:border-gray-600 rounded">Önizleme</div>
+                                <p id="create-preview-text" class="text-sm text-gray-700 dark:text-gray-300 leading-8"></p>
+                            </div>
+                            <div class="flex justify-end gap-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                                <button type="button" onclick="navigateTo('dashboard')" class="px-6 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition">İptal</button>
+                                <button type="submit" class="bg-green-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-green-700 transition shadow-lg flex items-center gap-2"><i class="fa-solid fa-save"></i> Hikayeyi Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: STATS (RESTORED) -->
+                <div id="view-stats" class="hidden space-y-6 fade-in">
+                    <h2 class="text-2xl font-bold text-navy-900 dark:text-white">Gelişim İstatistikleri</h2>
+                    <div class="glass-panel p-8 rounded-2xl text-center">
+                        <div class="flex justify-center mb-6">
+                            <div class="w-32 h-32 rounded-full border-8 border-blue-100 dark:border-blue-900 flex items-center justify-center relative">
+                                <span class="text-3xl font-bold text-blue-600 dark:text-blue-400" id="stats-page-xp">0</span>
+                                <span class="absolute bottom-6 text-xs text-gray-400">XP</span>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300">Harika gidiyorsun! Devam et.</p>
+                    </div>
+                </div>
+
+                <!-- VIEW: COMMUNITY (RESTORED) -->
+                <div id="view-community" class="hidden space-y-6 fade-in">
+                    <h2 class="text-2xl font-bold text-navy-900 dark:text-white">Liderlik Tablosu</h2>
+                    <div class="glass-panel rounded-2xl overflow-hidden">
+                        <div class="p-4 flex justify-between border-b dark:border-gray-700"><span>1. Ayşe Y.</span> <span class="font-bold">1250 XP</span></div>
+                        <div class="p-4 flex justify-between border-b dark:border-gray-700"><span>2. Mehmet K.</span> <span class="font-bold">1100 XP</span></div>
+                        <div class="p-4 flex justify-between bg-blue-50 dark:bg-blue-900"><span class="font-bold text-blue-600 dark:text-white">9. Sen</span><span class="font-bold text-navy-900 dark:text-white" id="community-user-xp">0 XP</span></div>
+                    </div>
+                </div>
+
+                <!-- VIEW: PROFILE (RESTORED FULL CONTENT) -->
+                <div id="view-profile" class="hidden space-y-8 fade-in pb-10">
+                    <div class="glass-panel rounded-2xl overflow-hidden">
+                        <div class="h-32 bg-navy-900 relative"></div>
+                        <div class="px-8 pb-8">
+                            <div class="flex justify-between items-end -mt-12 mb-6 relative">
+                                <div class="flex items-end gap-6">
+                                    <div class="relative group">
+                                        <div class="w-24 h-24 rounded-full border-4 border-white dark:border-gray-800 overflow-hidden bg-white">
+                                            <img src="" id="profile-page-avatar" class="w-full h-full">
+                                        </div>
+                                        <button onclick="changeAvatar()" class="absolute bottom-0 right-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center hover:bg-blue-600"><i class="fa-solid fa-arrows-rotate text-xs"></i></button>
+                                    </div>
+                                    <div>
+                                        <h2 class="text-2xl font-bold text-navy-900 dark:text-white" id="profile-page-username"></h2>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">Katılım: Şubat 2026</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-4 border-t border-gray-100 dark:border-gray-700 pt-6">
+                                <div class="text-center"><div class="text-2xl font-black text-navy-900 dark:text-white" id="profile-total-xp">0</div><div class="text-xs text-gray-400 font-bold uppercase">XP</div></div>
+                                <div class="text-center"><div class="text-2xl font-black text-navy-900 dark:text-white" id="profile-streak">0</div><div class="text-xs text-gray-400 font-bold uppercase">Seri</div></div>
+                                <div class="text-center"><div class="text-2xl font-black text-navy-900 dark:text-white" id="profile-league">Bronz</div><div class="text-xs text-gray-400 font-bold uppercase">Lig</div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="md:col-span-2 space-y-6">
+                            <h3 class="text-xl font-bold text-navy-900 dark:text-white">Rozetler</h3>
+                            <div class="glass-panel p-6 rounded-2xl">
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                    <div id="badge-first-step" class="badge-locked flex flex-col items-center text-center p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                                        <div class="w-16 h-16 mb-3 text-4xl text-green-500 flex items-center justify-center"><i class="fa-solid fa-shoe-prints"></i></div><span class="font-bold text-gray-800 dark:text-gray-200 text-sm">İlk Adım</span>
+                                    </div>
+                                    <div id="badge-streak" class="badge-locked flex flex-col items-center text-center p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                                        <div class="w-16 h-16 mb-3 text-4xl text-orange-500 flex items-center justify-center"><i class="fa-solid fa-fire"></i></div><span class="font-bold text-gray-800 dark:text-gray-200 text-sm">Alev Topu</span>
+                                    </div>
+                                    <div id="badge-bookworm" class="badge-locked flex flex-col items-center text-center p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                                        <div class="w-16 h-16 mb-3 text-4xl text-blue-500 flex items-center justify-center"><i class="fa-solid fa-book-open"></i></div><span class="font-bold text-gray-800 dark:text-gray-200 text-sm">Kitap Kurdu</span>
+                                    </div>
+                                    <div id="badge-master" class="badge-locked flex flex-col items-center text-center p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                                        <div class="w-16 h-16 mb-3 text-4xl text-purple-500 flex items-center justify-center"><i class="fa-solid fa-crown"></i></div><span class="font-bold text-gray-800 dark:text-gray-200 text-sm">Usta</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <h3 class="text-xl font-bold text-navy-900 dark:text-white">Ayarlar</h3>
+                            <div class="glass-panel p-6 rounded-2xl space-y-6">
+                                <form onsubmit="updateProfile(event)" class="space-y-4">
+                                    <div><label class="block text-xs font-bold text-gray-500 uppercase mb-1">Hesap Bilgileri</label><input type="text" id="profile-username" class="w-full border border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 rounded-lg px-4 py-2 text-sm mb-2 text-gray-500" readonly><input type="email" id="profile-email" value="ogrenci@ornek.com" class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-white rounded-lg px-4 py-2 text-sm focus:border-blue-500 outline-none"></div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-3">Tercihler</label>
+                                        <div class="flex items-center justify-between mb-3"><span class="text-sm font-medium text-gray-700 dark:text-gray-300">Ses Efektleri</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="setting-sound" class="sr-only peer" checked onchange="toggleSound()"><div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div></label></div>
+                                        <div class="flex items-center justify-between"><span class="text-sm font-medium text-gray-700 dark:text-gray-300">Karanlık Mod</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="setting-darkmode" class="sr-only peer" onchange="toggleDarkMode()"><div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy-900"></div></label></div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-navy-900 dark:bg-blue-600 text-white py-2.5 rounded-lg font-bold text-sm hover:bg-navy-800 transition shadow-lg">Değişiklikleri Kaydet</button>
+                                </form>
+                                <div class="pt-4 border-t border-gray-100 dark:border-gray-700"><button class="w-full text-red-500 text-xs font-bold hover:underline" onclick="deleteAccount()">Hesabımı Sil</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME VIEW -->
+    <div id="game-view" class="hidden fixed inset-0 z-50 bg-gray-50 dark:bg-slate-900 overflow-y-auto">
+        <div class="max-w-4xl mx-auto p-4 md:p-8 min-h-screen flex flex-col">
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="closeGame()" class="flex items-center text-gray-500 hover:text-navy-900 dark:text-gray-300 transition font-medium text-sm bg-white dark:bg-gray-800 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm"><i class="fa-solid fa-xmark mr-2"></i> Çıkış</button>
+                <div class="flex items-center gap-3">
+                    <button id="listen-btn" onclick="toggleStoryAudio()" class="flex items-center gap-2 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 px-4 py-2 rounded-lg font-bold text-sm hover:bg-blue-200 transition"><i class="fa-solid fa-volume-high"></i> <span>Dinle</span></button>
+                    <div class="bg-white dark:bg-gray-800 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm"><span id="game-xp-badge"></span></div>
+                </div>
+            </div>
+            <div class="glass-panel p-8 md:p-10 rounded-3xl shadow-xl relative overflow-hidden border-t-8 border-navy-900 dark:border-blue-500 flex-grow">
+                <div class="flex justify-between items-start mb-8 pb-6 border-b border-gray-100 dark:border-gray-700">
+                    <div><span class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-bold rounded-full tracking-wide" id="game-level-tag">A1</span><h1 class="text-3xl font-extrabold text-navy-900 dark:text-white mt-2" id="game-title">Hikaye</h1></div>
+                    <div class="text-2xl font-black text-navy-900 dark:text-white" id="score-display">0/0</div>
+                </div>
+                <div id="story-content" class="text-lg md:text-xl leading-10 text-gray-700 dark:text-gray-300 font-medium mb-10 text-justify"></div>
+                <div class="flex flex-col md:flex-row justify-between items-center pt-6 border-t border-gray-100 dark:border-gray-700 gap-4 mt-auto">
+                    <div id="feedback-msg" class="text-lg font-bold min-h-[28px]"></div>
+                    <button id="check-btn" onclick="checkAnswers()" class="w-full md:w-auto bg-navy-900 dark:bg-blue-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-navy-800 transition shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-check-circle"></i> Kontrol Et</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db = { stories: [
+            // A1 STORIES
+            { id: 1, level: 'A1', title: 'My Morning Routine', desc: 'Günlük rutinler.', xp: 20, text: "My name is Sarah. Every morning, I ___ up at 7 o'clock. First, I ___ my face and brush my teeth. Then, I ___ into the kitchen and ___ breakfast. Usually I ___ toast and coffee.", questions: [{c:'wake',o:['wake','wakes','woke']},{c:'wash',o:['wash','washes','washing']},{c:'go',o:['go','goes','went']},{c:'have',o:['have','has','had']},{c:'eat',o:['eat','eats','eating']}] },
+            { id: 2, level: 'A1', title: 'My Best Friend', desc: 'Arkadaş tanıtımı.', xp: 25, text: "Tom is my best friend. He ___ tall and has brown hair. We ___ to the same school. Tom ___ playing football, but I ___ playing basketball. We ___ very happy together.", questions: [{c:'is',o:['is','are','am']},{c:'go',o:['go','goes','going']},{c:'likes',o:['like','likes','liking']},{c:'like',o:['like','likes','liked']},{c:'are',o:['is','are','am']}] },
+            { id: 6, level: 'A1', title: 'My Family', desc: 'Aile üyeleri ve geniş zaman.', xp: 25, text: "I live with my family. My father ___ a doctor and he works at a hospital. My mother ___ English at a school. I ___ one sister. We ___ dinner together every evening. I ___ my family very much.", questions: [{c:'is',o:['is','are','am']},{c:'teaches',o:['teach','teaches','teaching']},{c:'have',o:['have','has','having']},{c:'eat',o:['eat','eats','eating']},{c:'love',o:['love','loves','loving']}] },
+            { id: 7, level: 'A1', title: 'At the Supermarket', desc: 'Alışveriş kelimeleri.', xp: 20, text: "I need to buy some food. I ___ a cart and walk inside. I need ___ apples and some milk. The milk is in the fridge. I also ___ some bread. I ___ at the cashier and go home.", questions: [{c:'take',o:['take','took','taking']},{c:'some',o:['some','any','a']},{c:'want',o:['want','wants','wanting']},{c:'pay',o:['pay','pays','paid']}] },
+
+            // A2 STORIES
+            { id: 3, level: 'A2', title: 'Last Summer', desc: 'Geçmiş zaman.', xp: 40, text: "Last summer, I ___ to Italy. It ___ a wonderful trip. We ___ many places. The weather ___ hot, so we ___ gelato.", questions: [{c:'went',o:['go','went']},{c:'was',o:['is','was']},{c:'visited',o:['visit','visited']},{c:'was',o:['was','were']},{c:'ate',o:['eat','ate']}] },
+            { id: 8, level: 'A2', title: 'A Rainy Day', desc: 'Hava durumu ve duygular.', xp: 35, text: "Yesterday, it ___ heavily. I ___ at home all day. I ___ a book and drank tea. My cat ___ next to me. Although it was raining, I ___ cozy and relaxed.", questions: [{c:'rained',o:['rain','rained','rains']},{c:'stayed',o:['stay','stayed','staying']},{c:'read',o:['read','reads','reading']},{c:'slept',o:['sleep','slept','sleeps']},{c:'felt',o:['feel','felt','feeling']}] },
+            { id: 9, level: 'A2', title: 'Planning a Party', desc: 'Gelecek zaman (going to).', xp: 40, text: "Next week is my birthday. I ___ going to have a party. I ___ invited all my friends. My mom ___ make a big cake. We ___ going to play music and dance. It ___ be fun!", questions: [{c:'am',o:['am','is','are']},{c:'have',o:['have','has','had']},{c:'will',o:['will','did','does']},{c:'are',o:['is','are','was']},{c:'will',o:['will','is','are']}] },
+
+            // B1 STORIES
+            { id: 4, level: 'B1', title: 'The Lost Wallet', desc: 'Olay örgüsü.', xp: 50, text: "While walking, I ___ a wallet. I ___ it up. I decided to ___ it to the police. The officer ___ me. It feels good to ___ right.", questions: [{c:'noticed',o:['notice','noticed']},{c:'picked',o:['pick','picked']},{c:'take',o:['take','took']},{c:'thanked',o:['thank','thanked']},{c:'do',o:['do','did']}] },
+            { id: 5, level: 'B1', title: 'Job Interview', desc: 'İş görüşmesi.', xp: 60, text: "I had a job interview today. I ___ very nervous. The manager ___ me about my experience. I ___ him my resume. He said he would ___ me later. I hope I ___ the job.", questions: [{c:'was',o:['was','were','is']},{c:'asked',o:['ask','asked','asking']},{c:'gave',o:['give','gave','given']},{c:'call',o:['call','called','calling']},{c:'get',o:['get','got','gotten']}] },
+            { id: 10, level: 'B1', title: 'Healthy Lifestyle', desc: 'Sağlık ve tavsiyeler.', xp: 55, text: "To stay healthy, you ___ exercise regularly. It is important to ___ junk food. You ___ drink plenty of water. Sleep is also ___ for your body to recover. If you follow these tips, you will ___ better.", questions: [{c:'should',o:['should','would','did']},{c:'avoid',o:['avoid','accept','eat']},{c:'must',o:['must','might','can']},{c:'essential',o:['essential','bad','useless']},{c:'feel',o:['feel','felt','feeling']}] },
+
+            // B2 STORIES (NEW)
+            { id: 11, level: 'B2', title: 'Artificial Intelligence', desc: 'Teknoloji ve Pasif Yapı.', xp: 80, text: "Artificial Intelligence ___ rapidly in recent years. Many experts believe that it ___ revolutionize the way we work. However, some concerns ___ regarding privacy. If we ___ careful, we might face ethical issues. It is essential that regulations ___ established.", questions: [{c:'has grown',o:['has grown','grow','grew']},{c:'will',o:['will','did','have']},{c:'have been raised',o:['have been raised','raised','rose']},{c:'are not',o:['are not','will not be','were not']},{c:'be',o:['be','are','will be']}] },
+            { id: 12, level: 'B2', title: 'Environmental Issues', desc: 'Çevre ve Modallar.', xp: 85, text: "Climate change is a global issue that ___ be ignored. If we ___ action now, the consequences will be severe. Renewable energy sources ___ be utilized more. Pollution ___ reduced significantly if everyone contributes. We ___ protect our planet.", questions: [{c:'cannot',o:['cannot','should','might']},{c:'do not take',o:['do not take','did not take','not take']},{c:'ought to',o:['ought to','dare','need']},{c:'could be',o:['could be','can be','is']},{c:'must',o:['must','might','may']}] },
+
+            // C1 STORIES (NEW)
+            { id: 13, level: 'C1', title: 'A Twist of Fate', desc: 'İleri Seviye Kelimeler.', xp: 100, text: "Had I known the consequences, I ___ differently. The situation was exacerbated by his ___ refusal to cooperate. It was a ___ moment that changed everything. The sheer ___ of the task was overwhelming. Ultimately, we had to ___ the plan.", questions: [{c:'would have acted',o:['would have acted','acted','would act']},{c:'obstinate',o:['obstinate','happy','quick']},{c:'pivotal',o:['pivotal','boring','normal']},{c:'magnitude',o:['magnitude','size','heavy']},{c:'abandon',o:['abandon','keep','do']}] },
+            { id: 14, level: 'C1', title: 'The Art of Negotiation', desc: 'İş İngilizcesi ve Deyimler.', xp: 120, text: "Negotiation is not just about winning; it's about finding a ___ ground. You must be careful not to ___ the beans about your strategy too early. Sometimes, you have to ___ the bullet and make a compromise. It's crucial to keep your ___ on the ground. In the end, a good deal leaves both parties ___.", questions: [{c:'common',o:['common','same','similar']},{c:'spill',o:['spill','drop','pour']},{c:'bite',o:['bite','eat','chew']},{c:'feet',o:['feet','hands','head']},{c:'satisfied',o:['satisfied','angry','sad']}] }
+        ]};
+
+        function loadCustomStories() {
+            const saved = localStorage.getItem('eduLingoStories');
+            if (saved) {
+                const customStories = JSON.parse(saved);
+                const existingIds = db.stories.map(s => s.id);
+                customStories.forEach(s => { if (!existingIds.includes(s.id)) db.stories.push(s); });
+            }
+        }
+        loadCustomStories();
+
+        let userStats = { username: '', email: 'ogrenci@ornek.com', xp: 0, completedStories: 0, streak: 0, league: 'Bronz', completedStoryIds: [], avatarSeed: 'Felix', settings: { sound: true, darkMode: false } };
+        let currentStory = null;
+        let isSpeaking = false;
+
+        function insertTemplate(template) {
+            const textarea = document.getElementById('create-text');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + template + text.substring(end);
+            textarea.focus();
+            updateStoryPreview();
+        }
+
+        function updateStoryPreview() {
+            const rawText = document.getElementById('create-text').value;
+            const regex = /\{([^}]+)\}/g;
+            const matches = [...rawText.matchAll(regex)];
+            document.getElementById('preview-question-count').innerHTML = `<i class="fa-solid fa-circle-question mr-1"></i> ${matches.length} Soru Algılandı`;
+            document.getElementById('preview-xp-calc').innerHTML = `<i class="fa-solid fa-star mr-1"></i> Tahmini Kazanç: ${20 + (matches.length * 5)} XP`;
+            const previewBox = document.getElementById('create-preview-box');
+            if (rawText.trim().length > 0) {
+                previewBox.classList.remove('hidden');
+                document.getElementById('create-preview-text').innerHTML = rawText.replace(regex, '<span class="inline-block bg-gray-200 dark:bg-gray-700 px-2 py-0.5 rounded text-gray-500 text-xs border border-gray-300 dark:border-gray-600 font-mono mx-1">_____</span>').replace(/\n/g, '<br>');
+            } else { previewBox.classList.add('hidden'); }
+        }
+
+        function saveCustomStory(e) {
+            e.preventDefault();
+            const title = document.getElementById('create-title').value.trim();
+            const level = document.getElementById('create-level').value;
+            const desc = document.getElementById('create-desc').value.trim();
+            let rawText = document.getElementById('create-text').value.trim();
+            
+            if(!title || !desc || !rawText) return alert("Lütfen tüm alanları doldurun.");
+            
+            const regex = /\{([^}]+)\}/g;
+            const matches = [...rawText.matchAll(regex)];
+            if (matches.length === 0) return alert("Hikayenize en az bir soru eklemelisiniz!");
+
+            const questions = [];
+            let tempText = rawText;
+            let validMatches = 0;
+
+            matches.forEach(m => {
+                const fullMatch = m[0];
+                const options = m[1].split('|');
+                if(options.length >= 2) {
+                    const correct = options[0].trim();
+                    const shuffledOptions = [...options].map(o => o.trim()).sort(() => Math.random() - 0.5);
+                    questions.push({ c: correct, o: shuffledOptions });
+                    tempText = tempText.replace(fullMatch, '___');
+                    validMatches++;
+                }
+            });
+
+            if (validMatches === 0) return alert("Format hatası. Örnek: {cevap|yanlış}");
+
+            // --- CRITICAL CONFIRMATION STEP ---
+            if (!confirm("Bu hikayeyi kaydetmek istediğinize emin misiniz?")) return;
+
+            const newStory = {
+                id: Date.now(),
+                level: level,
+                title: title,
+                desc: desc,
+                xp: 20 + (questions.length * 5),
+                text: tempText,
+                questions: questions,
+                isCustom: true
+            };
+
+            db.stories.push(newStory); // Add to current session
+            
+            // --- SAVE TO LOCAL STORAGE (PERSISTENCE) ---
+            try {
+                let currentCustom = JSON.parse(localStorage.getItem('eduLingoStories') || "[]");
+                if (!Array.isArray(currentCustom)) currentCustom = [];
+                currentCustom.push(newStory);
+                localStorage.setItem('eduLingoStories', JSON.stringify(currentCustom));
+                alert("Hikayen başarıyla siteye kaydedildi!");
+            } catch (err) {
+                console.error(err);
+                alert("Kayıt sırasında bir hata oluştu.");
+            }
+
+            e.target.reset();
+            document.getElementById('create-preview-box').classList.add('hidden');
+            navigateTo('dashboard');
+            selectLevel(level); // Show the level where story was added
+        }
+
+        // --- Standard Logic ---
+        function toggleStoryAudio() {
+            if (isSpeaking) { window.speechSynthesis.cancel(); isSpeaking = false; updateListenButton(false); } 
+            else {
+                if(!currentStory) return;
+                const parts = currentStory.text.split('___');
+                let fullText = "";
+                parts.forEach((part, index) => { fullText += part; if (index < parts.length - 1) fullText += " blank "; });
+                const utterance = new SpeechSynthesisUtterance(fullText);
+                utterance.lang = 'en-US'; utterance.rate = 0.85;
+                utterance.onend = function() { isSpeaking = false; updateListenButton(false); };
+                window.speechSynthesis.speak(utterance);
+                isSpeaking = true; updateListenButton(true);
+            }
+        }
+        function updateListenButton(active) {
+            const btn = document.getElementById('listen-btn');
+            if(active) { btn.classList.add('playing-audio','bg-green-100','text-green-700'); btn.classList.remove('bg-blue-100','text-blue-700'); btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>Durdur</span>'; }
+            else { btn.classList.remove('playing-audio','bg-green-100','text-green-700'); btn.classList.add('bg-blue-100','text-blue-700'); btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Dinle</span>'; }
+        }
+        function handleLogin(e) { e.preventDefault(); userStats.username = document.getElementById('username').value; updateUI(); document.getElementById('auth-view').classList.add('hidden'); document.getElementById('navbar').classList.remove('hidden'); document.getElementById('app-container').classList.remove('hidden'); navigateTo('dashboard'); }
+        function logout() { window.speechSynthesis.cancel(); document.getElementById('navbar').classList.add('hidden'); document.getElementById('app-container').classList.add('hidden'); document.getElementById('auth-view').classList.remove('hidden'); document.getElementById('login-form').reset(); }
+        function navigateTo(viewName) { ['view-dashboard', 'view-stats', 'view-community', 'view-profile', 'view-create'].forEach(v => document.getElementById(v).classList.add('hidden')); if (viewName === 'dashboard') document.getElementById('view-dashboard').classList.remove('hidden'); if (viewName === 'lessons') { document.getElementById('view-dashboard').classList.remove('hidden'); document.getElementById('level-selection-area').scrollIntoView({ behavior: 'smooth' }); } if (viewName === 'stats') document.getElementById('view-stats').classList.remove('hidden'); if (viewName === 'community') document.getElementById('view-community').classList.remove('hidden'); if (viewName === 'profile') { document.getElementById('view-profile').classList.remove('hidden'); checkBadges(); } if (viewName === 'create') document.getElementById('view-create').classList.remove('hidden'); }
+        
+        // --- SAFE UPDATE UI ---
+        function updateUI() { 
+            const setText = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+            const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
+            const setSrc = (id, val) => { const el = document.getElementById(id); if(el) el.src = val; };
+            const setCheck = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val; };
+
+            setText('user-display', userStats.username); 
+            setText('sidebar-username', userStats.username); 
+            setVal('profile-username', userStats.username); 
+            setText('profile-page-username', userStats.username); 
+            setVal('profile-email', userStats.email);
+            setText('stat-xp', userStats.xp); 
+            setText('stat-completed', userStats.completedStories); 
+            setText('stat-streak', userStats.streak); 
+            setText('nav-streak', userStats.streak); 
+            setText('stat-league', userStats.league); 
+            setText('user-league-display', userStats.league + " Lig"); 
+            setText('profile-total-xp', userStats.xp); 
+            setText('profile-streak', userStats.streak); 
+            setText('profile-league', userStats.league); 
+            const url = `https://api.dicebear.com/9.x/avataaars/svg?seed=${userStats.avatarSeed}`; 
+            setSrc('sidebar-avatar', url); 
+            setSrc('profile-page-avatar', url); 
+            setCheck('setting-sound', userStats.settings.sound);
+            setCheck('setting-darkmode', userStats.settings.darkMode);
+        }
+
+        function calculateLeague() { if (userStats.xp >= 300) userStats.league = 'Altın'; else if (userStats.xp >= 100) userStats.league = 'Gümüş'; else userStats.league = 'Bronz'; updateUI(); }
+        function toggleDarkMode() { userStats.settings.darkMode = document.getElementById('setting-darkmode').checked; document.documentElement.classList.toggle('dark', userStats.settings.darkMode); }
+        function toggleSound() { userStats.settings.sound = document.getElementById('setting-sound').checked; }
+        function changeAvatar() { userStats.avatarSeed = Math.random().toString(36).substring(7); updateUI(); }
+        function updateProfile(e) { e.preventDefault(); userStats.email = document.getElementById('profile-email').value; const btn = e.target.querySelector('button[type="submit"]'); const old = btn.innerText; btn.innerText = "Kaydedildi!"; setTimeout(() => btn.innerText = old, 1500); }
+        function checkBadges() { 
+            const unlock = (id) => { const el = document.getElementById(id); if(el) { el.classList.remove('badge-locked'); el.classList.add('badge-unlocked'); }};
+            if(userStats.completedStories > 0) unlock('badge-first-step');
+            if(userStats.streak >= 3) unlock('badge-streak');
+            if(userStats.completedStories >= 5) unlock('badge-bookworm');
+            if(userStats.league === 'Altın') unlock('badge-master');
+        }
+        function deleteAccount() { if(!confirm("Hesabını silmek istediğine emin misin?")) return; logout(); alert("Hesabın silindi."); }
+        function deleteCustomStory(id) { if(!confirm("Silmek istediğine emin misin?")) return; db.stories = db.stories.filter(s => s.id !== id); let custom = JSON.parse(localStorage.getItem('eduLingoStories') || "[]"); custom = custom.filter(s => s.id !== id); localStorage.setItem('eduLingoStories', JSON.stringify(custom)); selectLevel(document.getElementById('selected-level-title').innerText); }
+        function selectLevel(level) {
+            document.getElementById('selected-level-title').innerText = level;
+            const grid = document.getElementById('stories-grid');
+            grid.innerHTML = '';
+            const stories = db.stories.filter(s => s.level === level);
+            if(stories.length === 0) grid.innerHTML = '<div class="text-gray-500 col-span-2 text-center py-4">Bu seviyede henüz hikaye yok.</div>';
+            stories.forEach(story => {
+                const isCompleted = userStats.completedStoryIds.includes(story.id);
+                const badge = isCompleted ? `<span class="bg-green-500 text-white text-xs font-bold px-2 py-1 rounded">Tamamlandı</span>` : `<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded">+${story.xp} XP</span>`;
+                const deleteBtn = story.isCustom ? `<button onclick="event.stopPropagation(); deleteCustomStory(${story.id})" class="text-red-400 hover:text-red-600 text-xs ml-2"><i class="fa-solid fa-trash"></i></button>` : '';
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-xl border cursor-pointer transition shadow-sm flex justify-between items-center ${isCompleted ? 'border-green-300 bg-green-50 dark:bg-green-900/20' : 'border-gray-200 bg-white dark:bg-gray-800'}`;
+                div.onclick = () => openGame(story.id);
+                div.innerHTML = `<div><h4 class="font-bold text-navy-900 dark:text-white flex items-center gap-2">${story.title} ${story.isCustom ? '<i class="fa-solid fa-pen-nib text-xs text-purple-400"></i>' : ''}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${story.desc}</p></div><div class="flex items-center">${badge}${deleteBtn}</div>`;
+                grid.appendChild(div);
+            });
+            document.getElementById('story-list-container').classList.remove('hidden');
+            setTimeout(() => document.getElementById('story-list-container').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+        }
+        function openGame(id) { currentStory = db.stories.find(s => s.id === id); document.getElementById('game-view').classList.remove('hidden'); document.getElementById('game-title').innerText = currentStory.title; document.getElementById('game-level-tag').innerText = currentStory.level; document.getElementById('score-display').innerText = `0/${currentStory.questions.length}`; document.getElementById('feedback-msg').innerText = ''; document.getElementById('check-btn').disabled = false; window.speechSynthesis.cancel(); isSpeaking = false; updateListenButton(false);
+            const contentDiv = document.getElementById('story-content'); contentDiv.innerHTML = '';
+            const parts = currentStory.text.split('___');
+            let html = '';
+            parts.forEach((part, idx) => { html += `<span>${part}</span>`; if(idx < parts.length - 1) { const q = currentStory.questions[idx]; let opts = `<option value="" disabled selected>...</option>`; q.o.forEach(opt => opts += `<option value="${opt}">${opt}</option>`); html += `<select id="q-${idx}" class="story-select">${opts}</select>`; } });
+            contentDiv.innerHTML = html;
+        }
+        function closeGame() { window.speechSynthesis.cancel(); isSpeaking = false; document.getElementById('game-view').classList.add('hidden'); }
+        function checkAnswers() {
+            if(!currentStory) return;
+            let score = 0; let allCorrect = true;
+            currentStory.questions.forEach((q, idx) => { const el = document.getElementById(`q-${idx}`); el.classList.remove('correct', 'wrong'); if(el.value === q.c) { el.classList.add('correct'); score++; } else { el.classList.add('wrong'); allCorrect = false; } });
+            document.getElementById('score-display').innerText = `${score}/${currentStory.questions.length}`;
+            const feedback = document.getElementById('feedback-msg');
+            if(allCorrect) {
+                document.getElementById('check-btn').disabled = true;
+                if (!userStats.completedStoryIds.includes(currentStory.id)) { userStats.xp += currentStory.xp; userStats.completedStories++; userStats.streak++; userStats.completedStoryIds.push(currentStory.id); calculateLeague(); updateUI(); checkBadges(); if(!document.getElementById('story-list-container').classList.contains('hidden')) selectLevel(currentStory.level); feedback.innerHTML = `<span class="text-green-600">Tebrikler! +${currentStory.xp} XP Kazandın! 🎉</span>`; setTimeout(() => closeGame(), 1500); } 
+                else { feedback.innerHTML = `<span class="text-blue-600">Tekrar harika!</span>`; setTimeout(() => closeGame(), 1500); }
+            } else { feedback.innerHTML = `<span class="text-orange-500">Yanlışlar var. Tekrar dene.</span>`; }
+        }
+    </script>
+</body>
+</html>
+<script>
+
+</script>
+</body></html>
